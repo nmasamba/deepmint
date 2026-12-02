@@ -4,6 +4,17 @@ Ongoing development notes, decisions, and status updates for Deepmint.
 
 ---
 
+## 2026-12-02 — Production Deploys Sync Inngest
+
+The 2026-11-26 entry found that a deploy does not sync Inngest, so jobs and triggers added since the last sync (the market regime, the daily consensus run) never ran in production. This finds why, and makes each production deploy sync.
+
+- **Cause.** The Vercel integration syncs against the deployment's own URL. The project has Deployment Protection (Vercel Authentication) on for every URL but the custom domains (`ssoProtection: all_except_custom_domains`), so that URL answers with a redirect to a Vercel login. On 2026-12-02 `GET` on the latest production deployment's `*.vercel.app/api/inngest` returned `302 Protected by Vercel Authentication`, and on `www.deepmint.ai/api/inngest` `200` with 17 functions. The manual sync works because it goes to `www`.
+- **Fix.** A new workflow, `.github/workflows/inngest-sync.yml`, runs on `deployment_status`. When Vercel reports a `Production` deployment as `success`, it sends `PUT https://www.deepmint.ai/api/inngest` (three retries) and fails unless the answer says `Successfully registered`. Vercel creates the GitHub deployment when the deploy turns READY (the latest: READY 21:48:06.9 UTC, GitHub deployment 21:48:07), after the production domains point to it, so `www` already serves the new code. It also runs by hand (`workflow_dispatch`). It needs no secret: the route signs the registration with the deployment's own signing key. Preview deployments are skipped.
+- **Not done.** The other way to fix it is in Inngest's Vercel integration settings (a Protection Bypass for Automation secret, or a custom production URL), which needs the Inngest login nobody has found yet. Turning Deployment Protection off was not considered: it guards preview deployments.
+- **How it was verified.** The cause, as above, with read-only requests, and the timing from the Vercel deployment and GitHub's deployment list. The workflow itself first runs on the deploy that merges it; check that run in the Actions tab. No sync was sent from this session.
+
+---
+
 ## 2026-11-26 — Inngest Is Synced by Hand
 
 After the waves 9 and 10 deploys (#19 and its follow-up #20, 2026-11-25), nothing called `/api/inngest` until the maintainer ran `curl -sS -X PUT https://www.deepmint.ai/api/inngest --fail-with-body`. That registers the functions with Inngest using the deployment's signing key. So a deploy does not sync the app, and Inngest had been running an older list of functions.

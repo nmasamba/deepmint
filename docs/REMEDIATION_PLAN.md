@@ -1061,7 +1061,7 @@ What is left, kept by each remediation PR; last updated on 2026-11-26, after the
 1. In every other checkout, copy `.claude/launch.json` before pulling the merge: the pull deletes the tracked copy.
 2. If anything outside the repo links to `https://www.deepmint.ai/logo.png` (the Clerk dashboard, say), point it at another file: it is gone.
 3. **Done** on 2026-11-25: the PR is merged.
-4. **Synced** by hand on 2026-11-25 (`curl -sS -X PUT https://www.deepmint.ai/api/inngest --fail-with-body`): deploys do not sync. Still to see in the Inngest dashboard: 17 functions, no `leaderboard-refresh`, and eight functions with the account key `"polygon"`, limit 1.
+4. **Synced** by hand on 2026-11-25 (`curl -sS -X PUT https://www.deepmint.ai/api/inngest --fail-with-body`): the integration's own sync is refused by Deployment Protection. Since the `Inngest sync` workflow, each production deploy syncs; check its run in the Actions tab after a deploy. Still to see in the Inngest dashboard: 17 functions, no `leaderboard-refresh`, and eight functions with the account key `"polygon"`, limit 1.
 5. **In part** on 2026-11-25: the 17:30 market regime stored its first row (bear, only VIX defaulted) and consensus signals appeared for all seven stocks, with no runtime errors. Ingest, markout and the one-request-per-step pattern show only in the Inngest dashboard. Check there that the 16:30 ingest, the 17:00 markout, the scoring it starts and the 17:30 market regime all finish, and that each step is its own request. Locally the longest wait for the shared slot was 158 s, behind scoring's 163 s regime step.
 
 ### P1. Owed checks from earlier waves
