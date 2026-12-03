@@ -1,0 +1,42 @@
+name: Inngest sync
+
+# Registers the production functions with Inngest after each production deploy.
+#
+# The Vercel integration's own sync never gets through: it calls the
+# deployment's *.vercel.app URL, and Vercel Authentication (Deployment
+# Protection, on for every URL but the custom domains) answers it with a
+# redirect to a login page. Until a sync, Inngest keeps running the last list
+# of functions it was given, with their old triggers, limits and retries.
+#
+# Vercel reports each deploy to GitHub as a deployment, and marks it success
+# once the deploy is READY, after the production domains point to it. So the
+# custom domain serves the new code by then, and the sync goes there. The
+# route signs the registration with the deployment's own signing key, so this
+# needs no secret.
+
+on:
+  deployment_status:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  sync:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' &&
+       github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SERVE_URL: https://www.deepmint.ai/api/inngest
+    steps:
+      - name: Sync with Inngest
+        run: |
+          body=$(curl -sS -X PUT "$SERVE_URL" --fail-with-body --retry 3 --retry-all-errors --retry-delay 10)
+          echo "$body"
+          # "modified" is true even when nothing changed, so only the message counts.
+          grep -q 'Successfully registered' <<<"$body"
+
+      - name: Show what is served
+        run: curl -sS "$SERVE_URL" --fail-with-body
